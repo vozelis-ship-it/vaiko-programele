@@ -119,6 +119,18 @@ h2{margin:0 0 10px;font-size:22px}
 .note{display:inline-flex;align-items:center;justify-content:center;width:110px;height:58px;border-radius:8px;font-size:22px;font-weight:900;margin:4px;vertical-align:middle;background:#a8a29e;color:#fff;border:3px solid #78716c}
 .opt.emo{font-size:52px;padding:10px 8px}
 .opt.txt{font-size:24px;min-height:70px;word-break:break-word}
+.chain{font-size:34px;font-weight:900;line-height:1.9;letter-spacing:1px}
+.chain b{display:inline-block;min-width:44px;border-radius:10px;padding:0 6px;line-height:1.3}
+.chain b.fill{color:#16a34a;border:3px solid #16a34a;background:#dcfce7}
+.chain b.cur{color:#4f46e5;border:3px dashed #4f46e5;background:#eef2ff;animation:beat 1s infinite}
+.chain b.empty{color:#cbd5e1;border:3px solid #e5e7eb}
+.stepdots{display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px;font-size:14px;font-weight:800;color:var(--muted)}
+.stepdots i{width:14px;height:14px;border-radius:50%;background:#e5e7eb}
+.stepdots i.done{background:#16a34a}.stepdots i.now{background:#4f46e5}
+table.colsum{width:auto;margin:0 auto;font-size:56px;font-weight:900;border-collapse:collapse}
+table.colsum td{width:56px;height:62px;text-align:center;border:1px dashed #cbd5e1;padding:0}
+table.colsum tr.ln td{border-top:4px solid #1e1b4b;color:#4f46e5}
+.note.n10{background:#f87171;border-color:#b91c1c;width:120px}
 .qvis .emo.sm{font-size:38px;letter-spacing:2px}
 .qvis .gap{display:inline-block;width:26px}
 .xo{position:relative;display:inline-block}
@@ -218,7 +230,7 @@ h2{margin:0 0 10px;font-size:22px}
    Duomenys saugomi planšetėje (localStorage) ir, jei įvestas šeimos kodas, sinchronizuojami su Firebase Firestore (be paskyrų, pagal slaptą kodą).
    ========================================================= */
 
-const VERSION = '2.4 (2026-11-21)';   // keisti po kiekvieno pakeitimo — rodoma programos apačioje
+const VERSION = '2.6 (2026-12-03)';   // keisti po kiekvieno pakeitimo — rodoma programos apačioje
 const app = document.getElementById('app');
 const KEY = 'vp_v1';
 const DEFAULTS = {
@@ -638,8 +650,110 @@ const MATH = {
     const opts = ['Raudona', 'Mėlyna', 'Vienodos'], ans = a > b ? 0 : a < b ? 1 : 2;
     return { type: 'rulercmp', prompt: 'Išmatuok. Kuri atkarpa ilgesnė?', vis: rulerSvg([{ len: a, start: sa, color: '#dc2626' }, { len: b, start: sb, color: '#2563eb' }]),
       opts, ans, optCls: 'txt', val: opts[ans], say: { t: 'Išmatuok. Kuri atkarpa ilgesnė?', l: 'lt-LT' } };
+  },
+  // ---------- Sudėtis iki 20 (pratybos, 2026-12) ----------
+  bond10(l = 2) {                             // 10 = a + ?
+    const a = rnd(1, 9), r = 10 - a;
+    const c = choices(r, numWrongs(r, 0, 10));
+    return { type: 'bond10', prompt: `Kiek trūksta iki 10?`, vis: (l === 1 ? tenFrames(a, 0) : '') + `<div class="chain">10 = ${a} + <b class="cur">?</b></div>`, ...c, val: r,
+      say: { t: `Dešimt yra ${a} ir kiek dar?`, l: 'lt-LT' }, after: { t: `10 yra ${a} ir ${r}`, l: 'lt-LT' } };
+  },
+  teenadd(l = 2) {                            // 11 + 2 — be perėjimo per dešimtį
+    const a = rnd(11, 19), b = rnd(1, 10 - (a % 10)), r = a + b;
+    const c = choices(r, numWrongs(r, 10, 20));
+    return { type: 'teenadd', prompt: 'Kiek bus?', vis: `${a} + ${b} = ?`, visClass: 'eq', ...c, val: r, say: { t: `${a} plius ${b}. Kiek bus?`, l: 'lt-LT' } };
+  },
+  colsum(l = 2) {                             // sudėtis stulpeliu
+    const a = rnd(10, 19), b = rnd(0, Math.min(9, 10 - (a % 10))), r = a + b, d = String(a), e = String(b);
+    const c = choices(r, numWrongs(r, 10, 20));
+    return { type: 'colsum', prompt: 'Sudėk stulpeliu', vis: `<table class="colsum"><tr><td></td><td>${d[0]}</td><td>${d[1]}</td></tr><tr><td>+</td><td></td><td>${e}</td></tr><tr class="ln"><td></td><td>?</td><td>?</td></tr></table>`,
+      ...c, val: r, say: { t: `Sudėk stulpeliu: ${a} plius ${b}`, l: 'lt-LT' } };
+  },
+  tensones(l = 2) {                           // dešimtys (D) ir vienetai (V)
+    const o = rnd(0, 9), n = 10 + o;
+    if (Math.random() < 0.6) {
+      const c = choices(n, [o, n + 1, n - 1, 11 + o].filter(x => x !== n && x >= 0 && x <= 20));
+      return { type: 'tensones', prompt: 'Koks skaičius?', vis: `<div class="chain">1 D + ${o} V → <b class="cur">?</b></div>`, ...c, val: n,
+        say: { t: `Viena dešimtis ir ${o} vienetai. Koks skaičius?`, l: 'lt-LT' } };
+    }
+    const lab = (dd, vv) => `${dd} D ${vv} V`;
+    const c = choices(lab(1, o), [lab(o, 1), lab(1, (o + 1) % 10), lab(0, n % 10 === o ? (o + 2) % 10 : o)].filter(x => x !== lab(1, o)));
+    return { type: 'tensones', prompt: `Iš ko sudarytas ${n}?`, vis: `<div class="chain">${n} = <b class="cur">?</b> D + <b class="cur">?</b> V</div>`, ...c, optCls: 'txt', val: lab(1, o),
+      say: { t: `Kiek dešimčių ir vienetų turi ${n}?`, l: 'lt-LT' } };
+  },
+  maketen(l = 2) {                            // 9 + 3 = 9 + 1 + 2 = 10 + 2 = 12 — 3 žingsniai
+    const a = rnd(5, 9), b = rnd(11 - a, 9), need = 10 - a, rest = b - need, sum = a + b;
+    const steps = [
+      { prompt: `Kiek trūksta iki 10?`, say: { t: `Kiek reikia pridėti prie ${a}, kad būtų dešimt?`, l: 'lt-LT' }, v: need },
+      { prompt: `Išskaidyk ${b}: ${b} = ${need} + ?`, say: { t: `${b} yra ${need} ir kiek dar?`, l: 'lt-LT' }, v: rest },
+      { prompt: `Kiek bus? 10 + ${rest} = ?`, say: { t: `Dešimt plius ${rest}. Kiek bus?`, l: 'lt-LT' }, v: sum }];
+    steps.forEach(x => Object.assign(x, choices(x.v, numWrongs(x.v, 0, 20))));
+    const box = (v, i, k, cur = true) => i < k ? `<b class="fill">${v}</b>` : i === k && cur ? '<b class="cur">?</b>' : '<b class="empty">□</b>';
+    const visAt = k => (l === 1 ? tenFrames(a, b) : '') +
+      `<div class="chain">${a} + ${b} = ${a} + ${box(need, 0, k)} + ${box(rest, 1, k)} = 10 + ${box(rest, 1, k, false)} = ${box(sum, 2, k)}</div>`;
+    return { type: 'maketen', steps, step: 0, visAt, prompt: steps[0].prompt, vis: visAt(0), opts: steps[0].opts, ans: steps[0].ans, val: sum,
+      say: steps[0].say, after: { t: `${a} plius ${b} lygu ${sum}`, l: 'lt-LT' } };
+  },
+  numline(l = 2) {                            // sudėtis skaičių tiesėje su šuoliukais
+    const a = rnd(1, 11), b = rnd(2, Math.min(9, 20 - a)), r = a + b;
+    const c = choices(r, numWrongs(r, 0, 20));
+    return { type: 'numline', prompt: `Kiek bus? ${a} + ${b} = ?`, vis: jumpLine(a, b, l <= 2), ...c, val: r,
+      say: { t: `Pradėk nuo ${a} ir pašokink ${b} kartus. Kiek bus?`, l: 'lt-LT' } };
+  },
+  add20x(l = 2) {                             // perėjimas per dešimtį be pagalbos
+    const a = rnd(2, 9), b = rnd(11 - a, 9), r = a + b;
+    const c = choices(r, numWrongs(r, 10, 20));
+    return { type: 'add20x', prompt: 'Kiek bus?', vis: `${a} + ${b} = ?`, visClass: 'eq', ...c, val: r, say: { t: `${a} plius ${b}. Kiek bus?`, l: 'lt-LT' } };
+  },
+  whichsum(l = 2) {                           // kuris veiksmas lygus N?
+    const t = rnd(11, 20), mk = sum => { const x = rnd(Math.max(1, sum - 19), Math.min(19, sum - 1)); return `${x} + ${sum - x}`; };
+    const right = mk(t), wr = [];
+    for (const d of shuffle([1, -1, 2, -2, 3])) { const w = mk(t + d); if (t + d >= 2 && !wr.includes(w) && w !== right) wr.push(w); if (wr.length === 3) break; }
+    const c = choices(right, wr);
+    return { type: 'whichsum', prompt: `Kuris veiksmas lygus ${t}?`, vis: `<span class="word" style="font-size:60px">🤖 ${t}</span>`, ...c, optCls: 'txt', cols: 2, val: right,
+      say: { t: `Kuris veiksmas lygus ${t}?`, l: 'lt-LT' } };
+  },
+  eurmiss(l = 2) {                            // ___ Eur + 7 Eur = 19 Eur
+    const tot = rnd(11, 20), a = rnd(2, tot - 2), b = tot - a, kind = rnd(0, 2);
+    const vis = kind === 0 ? `${a} Eur + ${b} Eur = <b class="cur">?</b> Eur` : kind === 1 ? `<b class="cur">?</b> Eur + ${b} Eur = ${tot} Eur` : `${a} Eur + <b class="cur">?</b> Eur = ${tot} Eur`;
+    const r = kind === 0 ? tot : kind === 1 ? a : b;
+    const c = choices(r, numWrongs(r, 1, 20));
+    return { type: 'eurmiss', prompt: 'Įrašyk trūkstamą skaičių', vis: `<div class="chain">${vis}</div>`, ...c, optLabels: c.opts.map(x => x + ' Eur'), val: r,
+      say: { t: 'Kiek eurų trūksta?', l: 'lt-LT' } };
+  },
+  money20(l = 2) {                            // banknotai ir monetos iki 20 €
+    const tot = rnd(8, 20), items = []; let left = tot;
+    if (left >= 10 && Math.random() < 0.75) { items.push(10); left -= 10; }
+    if (left >= 5 && Math.random() < 0.6) { items.push(5); left -= 5; }
+    while (left > 0) { const v = left >= 2 && Math.random() < 0.6 ? 2 : 1; items.push(v); left -= v; }
+    const vis = items.map(v => v >= 5 ? `<span class="note${v === 10 ? ' n10' : ''}">${v} €</span>` : `<span class="coin ${v === 2 ? 'c2' : ''}">${v} €</span>`).join('');
+    const c = choices(tot, numWrongs(tot, 1, 20));
+    return { type: 'money20', prompt: 'Kiek čia eurų?', vis, ...c, optLabels: c.opts.map(x => x + ' €'), val: tot, say: { t: 'Kiek čia eurų?', l: 'lt-LT' } };
+  },
+  review(l = 2) {                             // kartojimas: viena senesnė tema
+    return MATH[pick(['numname', 'neighbor', 'ruler', 'cmp', 'sub', 'count'])](l);
   }
 };
+// Dešimties rėmeliai: a raudonų taškų, po jų b mėlynų (užpildo iki 10, likę — antrame rėmelyje)
+function tenFrames(a, b) {
+  const R = 13, G = 30, frame = (start, fx) => {
+    let s = `<rect x="${fx}" y="2" width="${5 * G + 4}" height="${2 * G + 4}" rx="6" fill="#fff" stroke="#94a3b8" stroke-width="2"/>`;
+    for (let k = 0; k < 10; k++) { const n = start + k, x = fx + 2 + (k % 5) * G + G / 2, y = 2 + 2 + Math.floor(k / 5) * G + G / 2;
+      const col = n < a ? '#ef4444' : n < a + b ? (n < 10 ? '#3b82f6' : '#a855f7') : '#f1f5f9';   // raudona — pirmas skaičius; mėlyna — iki 10; violetinė — likutis
+      s += `<circle cx="${x}" cy="${y}" r="${R}" fill="${col}" stroke="#cbd5e1" stroke-width="1"/>`; }
+    return s; };
+  const two = a + b > 10, W = two ? 2 * (5 * G + 4) + 20 : 5 * G + 4 + 4;
+  return `<svg viewBox="0 0 ${W} ${2 * G + 8}" width="${W * 1.6}" style="max-width:100%;height:auto;display:block;margin:0 auto 8px">${frame(0, 2)}${two ? frame(10, 5 * G + 4 + 18) : ''}</svg>`;
+}
+// Skaičių tiesė 0–20 su šuoliukais nuo a (b šuolių); jei arcs=false — be šuoliukų
+function jumpLine(a, b, arcs) {
+  const X0 = 14, S = 17, x = n => X0 + n * S, W = X0 * 2 + 20 * S;
+  let s = `<svg viewBox="0 0 ${W} 86" width="${W * 1.9}" style="max-width:100%;height:auto"><line x1="4" y1="56" x2="${W - 4}" y2="56" stroke="#f97316" stroke-width="3"/><path d="M${W - 4} 50 L${W + 4} 56 L${W - 4} 62 z" fill="#f97316"/>`;
+  for (let n = 0; n <= 20; n++) s += `<line x1="${x(n)}" y1="50" x2="${x(n)}" y2="62" stroke="#f97316" stroke-width="2"/><text x="${x(n)}" y="78" font-size="10" font-weight="800" text-anchor="middle" fill="${n === a ? '#dc2626' : '#1e1b4b'}">${n}</text>`;
+  if (arcs) for (let k = 0; k < b; k++) s += `<path d="M${x(a + k)} 50 Q${x(a + k) + S / 2} 26 ${x(a + k + 1)} 50" fill="none" stroke="#4f46e5" stroke-width="2"/>`;
+  s += `<circle cx="${x(a)}" cy="56" r="5" fill="#dc2626"/>`;
+  return s + '</svg>';
+}
 
 const LT_WORDS = [
   ['katė','🐱',2,1],['šuo','🐶',1,1],['namas','🏠',2,1],['medis','🌳',2,1],['obuolys','🍎',3,1],
@@ -728,8 +842,49 @@ const LT = {
     const c = choices('į', ['i', 'y']);
     return { type: 'ijword', prompt: 'Kuri raidė tinka?', vis: `<span class="emo">${e}</span><span class="word" style="font-size:34px;letter-spacing:1px">${n} eina _ ${where}.</span>`,
       ...c, val: 'į', say: { t: 'Kuri raidė tinka?', l: 'lt-LT' }, after: { t: `${n} eina į ${where}.`, l: 'lt-LT' } };
+  },
+  // ---------- Mėnesiai ir metų laikai (2026-12) ----------
+  season() {                                  // kuriam metų laikui priklauso mėnuo?
+    const i = rnd(0, 11), se = SEASONS[seasonOf(i)];
+    const opts = SEASONS.map(x => x.name), ans = seasonOf(i);
+    return { type: 'season', prompt: `Kuriam metų laikui priklauso ${MONTHS[i]}?`, vis: `<span class="word">📅 ${cap1(MONTHS[i])}</span>`,
+      opts: opts.map((o, k) => `${SEASONS[k].e} ${o}`), ans, optCls: 'txt', cols: 2, val: se.name,
+      say: { t: `Kuriam metų laikui priklauso ${MONTHS[i]}?`, l: 'lt-LT' }, after: { t: `${cap1(MONTHS[i])} yra ${se.gen} mėnuo.`, l: 'lt-LT' } };
+  },
+  monthsof() {                                // kuris iš šių mėnesių yra … mėnuo?
+    const k = rnd(0, 3), se = SEASONS[k], right = pick(se.m);
+    const wr = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].filter(i => seasonOf(i) !== k)).slice(0, 3);
+    const c = choices(cap1(MONTHS[right]), wr.map(i => cap1(MONTHS[i])));
+    return { type: 'monthsof', prompt: `Kuris iš šių mėnesių yra ${se.gen} mėnuo?`, vis: `<span class="emo">${se.e}</span>`, ...c, optCls: 'txt', cols: 2, val: cap1(MONTHS[right]),
+      say: { t: `Kuris iš šių mėnesių yra ${se.gen} mėnuo?`, l: 'lt-LT' }, after: { t: `${cap1(MONTHS[right])} yra ${se.gen} mėnuo.`, l: 'lt-LT' } };
+  },
+  seasonmonths() {                            // kurie mėnesiai yra …?
+    const k = rnd(0, 3), se = SEASONS[k], grp = x => x.m.map(i => MONTHS[i]).join(', ');
+    const c = choices(cap1(grp(se)), SEASONS.filter((_, j) => j !== k).map(x => cap1(grp(x))));
+    return { type: 'seasonmonths', prompt: `Kurie mėnesiai yra ${se.gen}?`, vis: `<span class="emo">${se.e}</span><span class="word" style="font-size:36px">${se.name}</span>`,
+      ...c, optCls: 'txt', cols: 1, val: cap1(grp(se)),
+      say: { t: `Kurie mėnesiai yra ${se.gen}?`, l: 'lt-LT' }, after: { t: `${se.name}: ${grp(se)}.`, l: 'lt-LT' } };
+  },
+  monthorder() {                              // koks mėnuo eina po / prieš …?
+    const i = rnd(0, 11), after = Math.random() < 0.6, r = (i + (after ? 1 : 11)) % 12;
+    const wr = [(i + (after ? 11 : 1)) % 12, (i + (after ? 2 : 10)) % 12, i].filter(x => x !== r);
+    const c = choices(cap1(MONTHS[r]), wr.map(x => cap1(MONTHS[x])));
+    const q = after ? `Koks mėnuo eina po ${MONTHS_GEN[i]}?` : `Koks mėnuo eina prieš ${MONTHS_ACC[i]}?`;
+    return { type: 'monthorder', prompt: q, vis: `<span class="word">📅 ${cap1(MONTHS[i])}</span>`, ...c, optCls: 'txt', cols: 2, val: cap1(MONTHS[r]),
+      say: { t: q, l: 'lt-LT' }, after: { t: after ? `Po ${MONTHS_GEN[i]} eina ${MONTHS[r]}.` : `Prieš ${MONTHS_ACC[i]} eina ${MONTHS[r]}.`, l: 'lt-LT' } };
   }
 };
+// Mėnesiai (vardininkas, kilmininkas „po sausio“, galininkas „prieš sausį“) ir metų laikai
+const MONTHS = ['sausis', 'vasaris', 'kovas', 'balandis', 'gegužė', 'birželis', 'liepa', 'rugpjūtis', 'rugsėjis', 'spalis', 'lapkritis', 'gruodis'];
+const MONTHS_GEN = ['sausio', 'vasario', 'kovo', 'balandžio', 'gegužės', 'birželio', 'liepos', 'rugpjūčio', 'rugsėjo', 'spalio', 'lapkričio', 'gruodžio'];
+const MONTHS_ACC = ['sausį', 'vasarį', 'kovą', 'balandį', 'gegužę', 'birželį', 'liepą', 'rugpjūtį', 'rugsėjį', 'spalį', 'lapkritį', 'gruodį'];
+const SEASONS = [
+  { name: 'Pavasaris', gen: 'pavasario', e: '🌷', m: [2, 3, 4] },
+  { name: 'Vasara', gen: 'vasaros', e: '☀️', m: [5, 6, 7] },
+  { name: 'Ruduo', gen: 'rudens', e: '🍂', m: [8, 9, 10] },
+  { name: 'Žiema', gen: 'žiemos', e: '❄️', m: [11, 0, 1] }];
+const seasonOf = i => SEASONS.findIndex(x => x.m.includes(i));
+const cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
 // Ką? formos (galininkas) — nosinė žodžio gale
 const ACC = { 'katė': 'katę', 'šuo': 'šunį', 'namas': 'namą', 'medis': 'medį', 'obuolys': 'obuolį', 'žuvis': 'žuvį', 'saulė': 'saulę',
   'dramblys': 'dramblį', 'morka': 'morką', 'duona': 'duoną', 'lokys': 'lokį', 'knyga': 'knygą', 'kamuolys': 'kamuolį', 'triušis': 'triušį',
@@ -836,13 +991,13 @@ const EN = {
 // Užduočių rinkiniai pagal lygį (1 – lengviausias, 3 – sunkiausias), po 10.
 const SUBJECTS = {
   math: { name: 'Matematika', ico: '🔢', lang: 'lt', gen: MATH, bags: [
-    ['add','sub','sub','cmp','count','numname','neighbor','story','story','ruler'],
-    ['add','sub','sub','numname','neighbor','story','story','ruler','rulercmp','coins'],
-    ['add','sub','missing','seq','story','story','ruler','rulercmp','clock','coins'] ] },
+    ['bond10','bond10','teenadd','tensones','colsum','maketen','maketen','numline','story','review'],
+    ['bond10','teenadd','colsum','maketen','maketen','numline','whichsum','eurmiss','money20','review'],
+    ['maketen','add20x','add20x','add20x','whichsum','eurmiss','money20','colsum','story','review'] ] },
   lt:   { name: 'Lietuvių kalba', ico: '🔤', lang: 'lt', gen: LT, bags: [
     ['first','last','pic','pic','vc','mletter','syll','caps','nosine','ijword'],
-    ['first','last','mletter','syll','nosine','nosine','caps','ijword','build','vc'],
-    ['last','mletter','syll','nosine','nosine','caps','ijword','build','build','vc'] ] },
+    ['season','seasonmonths','mletter','syll','nosine','nosine','caps','ijword','build','first'],
+    ['season','season','season','seasonmonths','seasonmonths','monthsof','monthorder','nosine','caps','build'] ] },
   en:   { name: 'English', ico: '🇬🇧', lang: 'en', gen: EN, bags: [
     ['color','word2num','school','school','listen','listen','feelings','greet','whatsthis','num2word'],
     ['color','num2word','school','school','listen','feelings','greet','whatsthis','ivegot','ivegot'],
@@ -856,8 +1011,9 @@ const TYPE_LABEL = {
   mletter:'Trūkstama raidė', syll:'Skiemenys', vc:'Balsės ir priebalsės', color:'Spalvos',
   num2word:'Skaičiai (žodis)', word2num:'Skaičiai (skaitmuo)', animal:'Gyvūnai', object:'Daiktai', school:'Klasės daiktai (EN)', whatsthis:'What’s this? It’s a…', ivegot:'I’ve got / I haven’t got', feelings:'Jausmai (EN)', greet:'Pasisveikinimas (EN)',
   clock:'Laikrodis', coins:'Pinigai', shape:'Figūros', pic:'Žodis pagal paveikslėlį', build:'Žodžio sudėjimas', listen:'Klausymas (EN)',
+  bond10:'Skaičiaus 10 dalys', teenadd:'Sudėtis be perėjimo per 10', colsum:'Sudėtis stulpeliu', tensones:'Dešimtys ir vienetai', maketen:'Sudėtis sudarant dešimtį', numline:'Sudėtis skaičių tiesėje', add20x:'Sudėtis per dešimtį', whichsum:'Kuris veiksmas lygus…', eurmiss:'Trūkstami eurai', money20:'Eurai iki 20',
   numname:'Skaičių pavadinimai', neighbor:'Praleisti skaičiai', ruler:'Atkarpos ilgis (cm)', rulercmp:'Atkarpų palyginimas',
-  nosine:'Ką? (nosinė gale)', caps:'Vardai didžiąja raide', ijword:'Žodis „į“'
+  nosine:'Ką? (nosinė gale)', caps:'Vardai didžiąja raide', ijword:'Žodis „į“', season:'Mėnuo → metų laikas', monthsof:'Metų laiko mėnuo', seasonmonths:'Metų laiko mėnesiai', monthorder:'Mėnesių eilė'
 };
 
 function makeRound(subj) {
@@ -891,8 +1047,8 @@ function render() {
   app.innerHTML = f();
   window.scrollTo(0, 0);
   if (view === 'quiz' && st.settings.autoRead) {          // klausimą perskaityti automatiškai
-    const q = S.qs[S.i];
-    if (q.say) setTimeout(() => { if (view === 'quiz' && S && S.qs[S.i] === q && !S.locked) speak(q.say.t, q.say.l); }, 350);
+    const q = S.qs[S.i], c = curQ(q);
+    if (c.say) setTimeout(() => { if (view === 'quiz' && S && S.qs[S.i] === q && !S.locked) speak(c.say.t, c.say.l); }, 350);
   }
   showCheer();
 }
@@ -1240,8 +1396,9 @@ function vHome() {
 
 /* ---------- užduotis ---------- */
 function startRound(subj) { S = { subj, qs: makeRound(subj), i: 0, correct: 0, locked: false }; go('quiz'); }
+const curQ = q => q.steps ? Object.assign({}, q, q.steps[q.step], { vis: q.visAt(q.step) }) : q;   // žingsninė užduotis → dabartinis žingsnis
 function vQuiz() {
-  const q = S.qs[S.i], n = S.qs.length;
+  const q = curQ(S.qs[S.i]), n = S.qs.length;
   const labels = q.optLabels || q.opts;
   const optSpk = SUBJECTS[q.subj].lang === 'en' && !q.emoOpts && !q.build;   // anglų atsakymus galima išklausyti
   const cls = q.build ? '' : q.opts.length === 4 ? 'n4' : q.opts.length === 3 ? 'n3' : '';
@@ -1253,6 +1410,7 @@ function vQuiz() {
     <b>${S.i + 1} / ${n}</b>
   </div>
   <div class="qcard">
+    ${q.steps ? `<div class="stepdots">${q.steps.map((_, k) => `<i class="${k < q.step ? 'done' : k === q.step ? 'now' : ''}"></i>`).join('')} <span>Žingsnis ${q.step + 1} iš ${q.steps.length}</span></div>` : ''}
     <div class="qprompt">${esc(q.prompt)}${q.say ? `<button class="spk" data-act="say" aria-label="Perskaityti">🔊</button>` : ''}</div>
     <div class="qvis ${q.visClass || ''}">${q.vis}</div>
     <div class="opts ${cls}"${grid}>
@@ -1263,9 +1421,22 @@ function vQuiz() {
     <div id="nextWrap"></div>
   </div>`;
 }
+function stepAnswer(i) {                    // žingsninė užduotis: teisingas žingsnis → kitas; klaida → parodom ir tęsiam
+  const q = S.qs[S.i], stp = q.steps[q.step], ok = i === stp.ans, last = q.step === q.steps.length - 1;
+  S.locked = true;
+  app.querySelectorAll('.opt').forEach((b, k) => { if (k === stp.ans) b.classList.add('ok'); else if (k === i) b.classList.add('bad'); else b.classList.add('dim'); });
+  if (!ok) q.wrong = true;
+  if (last) { settle(q, !q.wrong); return; }
+  const fb = document.getElementById('fb');
+  if (ok) { SND.tap(); fb.className = 'fb ok'; fb.textContent = '✔ Teisingai! Kitas žingsnis…'; }
+  else { SND.bad(); fb.className = 'fb bad'; fb.textContent = `Teisingai būtų ${stp.opts[stp.ans]}. Žiūrėk toliau 👀`; if (st.settings.autoRead) speak(`Teisingai būtų ${stp.opts[stp.ans]}`, 'lt-LT'); }
+  const cur = S;
+  setTimeout(() => { if (view === 'quiz' && S === cur && S.qs[S.i] === q) { q.step++; S.locked = false; render(); } }, ok ? 800 : 2200);
+}
 function answer(i) {
   if (S.locked) return;
   const q = S.qs[S.i];
+  if (q.steps) { stepAnswer(i); return; }
   if (q.build) { buildTap(i); return; }
   S.locked = true;
   const ok = i === q.ans;
@@ -1626,7 +1797,7 @@ const H = {
   quit() { S = null; go('home'); },
   ans(d) { answer(+d.i); },
   next() { nextQ(); },
-  say() { const q = S && S.qs[S.i]; if (q && q.say) speak(q.say.t, q.say.l); },
+  say() { const q = S && S.qs[S.i] && curQ(S.qs[S.i]); if (q && q.say) speak(q.say.t, q.say.l); },
   sayopt(d) { const q = S && S.qs[S.i]; if (!q) return; const t = (q.optLabels || q.opts)[+d.i]; if (t !== undefined) speak(String(t), 'en-GB'); },
   link(d) {
     const u = st.settings[d.k]; if (!u) return;

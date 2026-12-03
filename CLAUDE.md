@@ -46,6 +46,9 @@ Savininkas: Valdas (ne programuotojas). Atsakyk lietuviškai, paprastai, trumpai
 - Pratybų nuotraukos: `/Users/v.ozelis/Desktop/Claude darbai/TEMPLLATES/Vaiko programele/<data>/` — NEdėti į šį aplanką (Netlify publikuoja viską, būtų vieša).
 - 2026-11-15 pagal pratybas (skaičiai iki 20, tekstiniai uždaviniai, atkarpos cm, „į“, vardai, Ką? nosinė) pridėta: `numname`, `neighbor`, `ruler`, `rulercmp`, `story` su schema (1 lygis), `nosine` (+ `ACC` formos), `caps`, `ijword`. Užduotis kurti savas, ne kopijuoti pratybų.
 - 2026-11-16 anglų vadovėlis (Starter: greetings, numbers 1–10, colours; 1 skyrius „What can we see at school?“: classroom objects, stationery, What's this? It's a…, I've got / I haven't got, feelings) — pridėta: `school` (+ `SCHOOL`, `SCHOOL_SVG` piešinėliai), `whatsthis`, `ivegot`, `feelings`, `greet`; `listen` dabar daugiausia su klasės daiktais. Britų anglų (rubber, colour). Kitiems skyriams (2: family, 3: toys, 4: pets…) — pridėti naujus tipus ir perdėlioti `SUBJECTS.en.bags`.
+- 2026-12-03 matematika „Sudėtis iki 20“ (be perėjimo ir su perėjimu per dešimtį; vaikui sekasi sunkiai) — pridėta: `bond10`, `teenadd`, `colsum`, `tensones`, `maketen` (ŽINGSNINĖ: `q.steps` + `q.visAt(k)`, variklis `stepAnswer()`/`curQ()`; klaida žingsnyje → parodom teisingą ir tęsiam, žvaigždutė tik be klaidų), `numline` (šuoliukai), `add20x`, `whichsum`, `eurmiss`, `money20` (10 € banknotas), `review` (viena senesnė tema). Pagalbiniai: `tenFrames(a,b)`, `jumpLine(a,b,arcs)`. Matematikos rinkiniai perdėlioti — senos temos tik per `review`.
+- 2026-12-03 lietuvių: mėnesiai ir metų laikai (vaikas painioja) — `season`, `monthsof`, `seasonmonths`, `monthorder` (+ `MONTHS`, `MONTHS_GEN`, `MONTHS_ACC`, `SEASONS`). LT 3 lygyje 7 iš 10 — šios temos, 2 lygyje 2.
 
 ## Dar neužbaigta
-- Tikrinti planšetėje: lietuviškas TTS balsas, YouTube įterpimas, Family Link „Always allowed“ PWA atveju (jei neveiks — reikės natyvaus APK).
+- ✅ 2026-11-21 planšetėje patikrinta: balsas (TTS per Android 1.0.2) veikia.
+- Dar tikrinti planšetėje: EDUKA/Oxford programėlės viduje (1.0.2), YouTube įterpimas, sargas su žaidimais.

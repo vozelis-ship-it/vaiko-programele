@@ -68,7 +68,7 @@ function run() {
   ok(/tile math locked/.test(home) && home.includes('Rinkis kitą dalyką') && home.includes('📺 0/3'), 'Kortelė užrakinta („Rinkis kitą dalyką“), kitos rodo 📺 0/3');
   // užrakintą dalyką vis tiek galima spręsti, žvaigždutės skaičiuojamos
   const stars0 = st().stars;
-  E("startRound('math'); answer(S.qs[0].ans)");
+  E("startRound('math'); S.qs[0] = Object.assign(MATH.add(1), { subj: 'math' }); render(); answer(S.qs[0].ans)");
   ok(E('view') === 'quiz' && st().stars === stars0 + 1, 'Užrakintą dalyką galima spręsti, žvaigždutės skaičiuojamos');
   E("S = null; go('home')");
   // nepavykęs raundas neskaičiuojamas
@@ -126,7 +126,7 @@ function run() {
   // --- Bobis — augintinis ---
   fresh();
   ok(E('bob().bones') === 3 && E('bob().food') === 80, 'Bobis pradeda su 3 kaulais ir 80 % sotumo');
-  E("startRound('math'); answer(S.qs[0].ans)");
+  E("startRound('math'); S.qs[0] = Object.assign(MATH.add(1), { subj: 'math' }); render(); answer(S.qs[0].ans)");
   ok(E('bob().bones') === 4 && E("document.getElementById('fb').textContent").includes('+1 🦴'), 'Už teisingą atsakymą +1 🦴');
   E("S = null; go('home')");
   ok(E("app.innerHTML").includes('Sotumas') && E("app.innerHTML").includes('🦴 4'), 'Pradžios ekrane rodomos Bobio juostos ir kaulai');
@@ -141,6 +141,45 @@ function run() {
   ok(st().cts === cts0, 'Piešiant ekraną Bobio duomenys neįrašomi (nesugadina sinchronizacijos)');
   ok(E("bobLevel(0).name") === 'Mažylis' && E("bobLevel(40).name") === 'Jaunas šuo' && E("bobLevel(200).acc") === '👑', 'Bobis auga pagal rūpesčio taškus (Mažylis → Superšuo 👑)');
   ok(E("C_F.includes('bobis')"), 'Bobio duomenys sinchronizuojasi (vaiko dalis)');
+
+  // --- sudėtis iki 20 (pratybos 2026-12) ---
+  ok(many('MATH.bond10(1)').every(q => { const a = +q.vis.match(/10 = (\d+) \+/)[1]; return q.opts[q.ans] === 10 - a && q.vis.includes('<svg'); }), '10 = a + ? (1 lygyje su taškų rėmeliu)');
+  ok(many('MATH.teenadd(2)').every(q => { const [a, b] = q.vis.match(/\d+/g).map(Number); return q.opts[q.ans] === a + b && a + b <= 20 && (a % 10) + b <= 10; }), 'Sudėtis be perėjimo per dešimtį (11 + 2)');
+  ok(many('MATH.colsum(2)').every(q => { const d = [...q.vis.matchAll(/<td>(\d)<\/td>/g)].map(m => +m[1]); return q.opts[q.ans] === d[0] * 10 + d[1] + d[2]; }), 'Sudėtis stulpeliu');
+  ok(many('MATH.tensones(2)').every(q => typeof q.val === 'number' ? q.opts[q.ans] === 10 + +q.vis.match(/\+ (\d) V/)[1] : q.opts[q.ans] === `1 D ${+q.vis.match(/>(\d+) =/)[1] - 10} V`), 'Dešimtys ir vienetai (1 D + 8 V)');
+  ok(many('MATH.maketen(1)').every(q => { const [a, b] = q.vis.match(/(\d+) \+ (\d+) =/).slice(1).map(Number);
+    const v = q.steps.map(x => x.opts[x.ans]); return a + b > 10 && v[0] === 10 - a && v[1] === b - (10 - a) && v[2] === a + b && q.steps.every(x => new Set(x.opts).size === x.opts.length); }), 'Sudaryk dešimtį: 3 žingsniai (iki 10, išskaidyk, 10 + likutis)');
+  ok(many('MATH.numline(1)').every(q => { const [a, b] = q.prompt.match(/\d+/g).map(Number); return q.opts[q.ans] === a + b && (q.vis.match(/<path d="M[\d.]+ 50 Q/g) || []).length === b; }), 'Skaičių tiesė: šuoliukų tiek, kiek pridedam');
+  ok(many('MATH.add20x(3)').every(q => { const [a, b] = q.vis.match(/\d+/g).map(Number); return q.opts[q.ans] === a + b && a + b > 10; }), 'Sudėtis per dešimtį');
+  ok(many('MATH.whichsum(2)').every(q => { const t = +q.prompt.match(/\d+/)[0]; const ev = o => o.split(' + ').map(Number).reduce((x, y) => x + y);
+    return ev(q.opts[q.ans]) === t && q.opts.filter(o => ev(o) === t).length === 1; }), 'Kuris veiksmas lygus N: tik vienas teisingas');
+  ok(many('MATH.eurmiss(2)').every(q => { const t = q.vis.replace(/<[^>]+>\?<\/b>/, 'X'); const n = t.match(/\d+|X/g); const r = q.opts[q.ans];
+    return n[2] === 'X' ? r === +n[0] + +n[1] : n[0] === 'X' ? r === +n[2] - +n[1] : r === +n[2] - +n[0]; }), 'Trūkstami eurai (___ Eur + 7 Eur = 19 Eur)');
+  ok(many('MATH.money20(2)').every(q => q.opts[q.ans] === [...q.vis.matchAll(/>(\d+) €</g)].reduce((x, m) => x + +m[1], 0)), 'Eurai iki 20 (su 10 € banknotu)');
+  // žingsninės užduoties eiga ekrane
+  fresh(); E("startRound('math'); S.qs[0] = Object.assign(MATH.maketen(1), { subj: 'math' }); render()");
+  const st0 = st().stars;
+  for (let k = 0; k < 3; k++) { ok(E("document.querySelector('.stepdots span').textContent") === `Žingsnis ${k + 1} iš 3`, `Rodomas „Žingsnis ${k + 1} iš 3“`); E("answer(S.qs[0].steps[S.qs[0].step].ans)"); if (k < 2) E("S.qs[0].step++; S.locked = false; render()"); }
+  ok(st().stars === st0 + 1 && E("document.querySelectorAll('.chain b.fill').length") >= 0, 'Visi 3 žingsniai teisingai → žvaigždutė');
+  fresh(); E("startRound('math'); S.qs[0] = Object.assign(MATH.maketen(2), { subj: 'math' }); render()");
+  const st1 = st().stars, q0 = E('S.qs[0]');
+  E(`answer(${(q0.steps[0].ans + 1) % q0.steps[0].opts.length})`);
+  ok(E("document.getElementById('fb').textContent").includes('Teisingai būtų'), 'Klaida žingsnyje — parodomas teisingas atsakymas');
+  E("S.qs[0].step++; S.locked = false; render(); answer(S.qs[0].steps[1].ans)"); E("S.qs[0].step++; S.locked = false; render(); answer(S.qs[0].steps[2].ans)");
+  ok(st().stars === st1 && !!E("document.querySelector('[data-act=next]')"), 'Su klaida žvaigždutės nėra, bet užduotis užbaigiama (mygtukas „Toliau“)');
+  E("S = null; go('home')");
+
+  // --- mėnesiai ir metų laikai ---
+  const SEAS = { pavasaris: ['kovas', 'balandis', 'gegužė'], vasara: ['birželis', 'liepa', 'rugpjūtis'], ruduo: ['rugsėjis', 'spalis', 'lapkritis'], žiema: ['gruodis', 'sausis', 'vasaris'] };
+  const seasOfM = m => Object.keys(SEAS).find(k => SEAS[k].includes(m.toLowerCase()));
+  ok(many('LT.season()').every(q => { const m = q.vis.match(/📅 (\S+)</)[1]; return q.opts[q.ans].toLowerCase().includes(seasOfM(m)) && q.opts.length === 4; }), 'Mėnuo → metų laikas (kovas → pavasaris, gruodis → žiema)');
+  ok(many('LT.monthsof()').every(q => { const k = Object.keys(SEAS).find(k => q.prompt.includes({ pavasaris: 'pavasario', vasara: 'vasaros', ruduo: 'rudens', žiema: 'žiemos' }[k]));
+    return seasOfM(q.opts[q.ans]) === k && q.opts.filter(o => seasOfM(o) === k).length === 1; }), 'Kuris mėnuo yra to metų laiko: tik vienas teisingas');
+  ok(many('LT.seasonmonths()').every(q => { const k = q.vis.match(/>(Pavasaris|Vasara|Ruduo|Žiema)</)[1].toLowerCase(); return q.opts[q.ans].toLowerCase() === SEAS[k].join(', ') && q.opts.length === 4; }), 'Kurie mėnesiai yra metų laiko (3 mėnesių grupė)');
+  const ORDER = ['sausis', 'vasaris', 'kovas', 'balandis', 'gegužė', 'birželis', 'liepa', 'rugpjūtis', 'rugsėjis', 'spalis', 'lapkritis', 'gruodis'];
+  ok(many('LT.monthorder()').every(q => { const i = ORDER.indexOf(q.vis.match(/📅 (\S+)</)[1].toLowerCase()), r = ORDER.indexOf(q.opts[q.ans].toLowerCase());
+    return r === (q.prompt.includes(' po ') ? (i + 1) % 12 : (i + 11) % 12); }), 'Mėnesių eilė: po / prieš (ir per Naujuosius metus)');
+  ok(E("SUBJECTS.lt.bags[2]").filter(t => ['season', 'monthsof', 'seasonmonths', 'monthorder'].includes(t)).length >= 7, '3 lygyje daugiausia mėnesių ir metų laikų užduočių');
 
   // --- tėvų nustatymai ---
   fresh("st.rewards = { math: 1, lt: 0, en: 0 }; st.settings.perSubject = 1");

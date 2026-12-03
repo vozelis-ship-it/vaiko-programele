@@ -22,6 +22,12 @@ async function playRound(subj, correct) {
     if (q.build) {
       if (n < correct) for (const ch of q.word) { const b = [...d().querySelectorAll('.opt')]; b[b.findIndex((x, k) => !x.disabled && q.opts[k] === ch)].click(); }
       else d().querySelectorAll('.opt')[q.opts.findIndex(x => x !== q.word[0])].click();
+    } else if (q.steps) {                     // žingsninė užduotis: atsakome į kiekvieną žingsnį
+      for (let k = 0; k < q.steps.length; k++) {
+        const sq = E('S.qs[S.i].steps[S.qs[S.i].step]');
+        d().querySelectorAll('.opt')[n < correct ? sq.ans : (sq.ans + 1) % sq.opts.length].click();
+        if (k < q.steps.length - 1) await sleep(n < correct ? 950 : 2350);
+      }
     } else d().querySelectorAll('.opt')[n < correct ? q.ans : (q.ans + 1) % q.opts.length].click();
     if (n < correct) await sleep(1400); else { await sleep(20); click('[data-act=next]'); await sleep(20); }
   }

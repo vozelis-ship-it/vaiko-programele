@@ -25,7 +25,8 @@ const FakeBridge = window.FakeBridge = {
   speak(t, l, p) { this.spoken.push([t, l]); return this.ttsLang[l] || 'missing'; },
   stopSpeak() { calls.push('stopSpeak'); },
   ttsStatus(l) { return this.ttsLang[l] || 'missing'; },
-  opened: [], openLearning(u) { this.opened.push(u); }
+  opened: [], openLearning(u) { this.opened.push(u); },
+  logins: ['eduka.lt', 'oup.com'], loginSites() { return JSON.stringify(this.logins); }, clearLogins() { calls.push('clearLogins'); this.logins = []; }
 };
 (async () => {
   try {
@@ -56,6 +57,9 @@ const FakeBridge = window.FakeBridge = {
     const yt = d.querySelector('[data-game="com.google.android.youtube"]'); yt.checked = true; yt.dispatchEvent(new w.Event('change', { bubbles: true }));
     ok(FakeBridge.games.includes('com.google.android.youtube') && FakeBridge.games.includes('com.game.one'), 'Jungiklis kviečia setGames su visu sąrašu');
     ok(d.body.textContent.includes('1.0.0 (10000)'), 'Rodoma programėlės versija');
+    ok(d.body.textContent.includes('eduka.lt, oup.com') && !!d.querySelector('[data-act=abforget]'), 'Rodomi išsaugoti EDUKA/Oxford prisijungimai ir „Pamiršti“');
+    w.confirm = () => true; d.querySelector('[data-act=abforget]').click();
+    ok(calls.includes('clearLogins') && !d.querySelector('[data-act=abforget]'), '„Pamiršti“ ištrina prisijungimus (clearLogins)');
     ok(!E("statsHtml()").includes('games') && E("statsHtml()").includes('🎮 Žaidimai per 7 d.'), 'Statistikoje žaidimai neskaičiuojami kaip užduotys, rodoma atskira eilutė');
     // --- balsas (WebView neturi speechSynthesis) ---
     E("startRound('math'); go('quiz')"); FakeBridge.spoken = [];

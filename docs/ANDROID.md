@@ -55,3 +55,10 @@ Kad GitHub galėtų pats sukurti pasirašytą APK, reikia įdėti 4 slaptus nust
 3. **Actions** → **Android** → **Run workflow**. Po ~5 min. atsiras **Releases** → `app-release.apk`.
 
 ⚠️ **Raktas** (`mokausi-release.jks` ir slaptažodžiai) — be jo nebus galima atnaujinti įdiegtos programėlės. Laikyk atsarginę kopiją (pvz. USB raktelyje ir slaptažodžių tvarkyklėje). Į GitHub jo nekelk.
+
+## EDUKA / Oxford prisijungimas (nuo 1.0.3)
+
+Pirmą kartą atidarę EDUKA ar Oxford prisijunkite patys. Pasirodys užrašas „🔑 Prisijungimas išsaugotas“. Toliau programėlė prisijungs pati.
+Pakeitus slaptažodį, tiesiog prisijunkite naujuoju, ir jis bus išsaugotas.
+Norint pamiršti: ⚙️ Tėvams → „Programėlės planšetėje“ → 🔑 → **Pamiršti**.
+Mygtukas „Prisijungti su Google“ programėlės viduje neveikia, nes Google tai draudžia. Naudokite el. paštą ir slaptažodį.

@@ -230,7 +230,7 @@ table.colsum tr.ln td{border-top:4px solid #1e1b4b;color:#4f46e5}
    Duomenys saugomi planšetėje (localStorage) ir, jei įvestas šeimos kodas, sinchronizuojami su Firebase Firestore (be paskyrų, pagal slaptą kodą).
    ========================================================= */
 
-const VERSION = '2.6 (2026-12-03)';   // keisti po kiekvieno pakeitimo — rodoma programos apačioje
+const VERSION = '2.7 (2026-12-06)';   // keisti po kiekvieno pakeitimo — rodoma programos apačioje
 const app = document.getElementById('app');
 const KEY = 'vp_v1';
 const DEFAULTS = {
@@ -1690,7 +1690,15 @@ function androidCardHtml() {
       ${a.icon ? `<img src="data:image/png;base64,${a.icon}" alt="">` : '<span class="noico">📦</span>'}
       <span class="appname">${esc(a.name)}${a.isNew ? ' <b class="newtag">NAUJA</b>' : ''}</span>
       <span class="sw"><input type="checkbox" data-game="${esc(a.pkg)}" ${games.includes(a.pkg) ? 'checked' : ''}> Riboti laiką (žaidimas)</span></label>`).join('')}</div>
+    ${loginsHtml()}
     <p class="muted" style="margin-top:10px">Programėlės versija: <b>${esc(abCall('getAppVersion') || '?')}</b></p></div>`;
+}
+function loginsHtml() {                        // EDUKA/Oxford prisijungimai, kuriuos prisiminė programėlė (Android ≥ 1.0.3)
+  if (!AB || typeof AB.loginSites !== 'function') return '';
+  let sites = []; try { sites = JSON.parse(abCall('loginSites') || '[]'); } catch (e) {}
+  return `<p class="muted" style="margin-top:12px">🔑 EDUKA / Oxford: prisijunk vieną kartą — programėlė prisimins ir kitą kartą prisijungs pati.</p>
+    ${sites.length ? `<div class="row spread"><span>Išsaugota: <b>${sites.map(esc).join(', ')}</b></span>
+      <button class="btn gray small" data-act="abforget">Pamiršti</button></div>` : ''}`;
 }
 function statsHtml() {
   const from = new Date(); from.setDate(from.getDate() - 6);
@@ -1823,6 +1831,7 @@ const H = {
   bonus(d) { st.bonusTotal = (st.bonusTotal || 0) + (+d.m) * 60; applyBonus(); save(); render(); },
   resetbal() { st.balance = 0; save(); render(); },
   abguard() { abCall('openGuardSettings'); },
+  abforget() { if (confirm('Pamiršti EDUKA / Oxford prisijungimus?')) { abCall('clearLogins'); render(); } },
   resetcycle() { st.rewards = zeroRewards(); save(); render(); toast('Ciklas nunulintas'); },
   pfeed() {
     const b = bob();

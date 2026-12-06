@@ -150,6 +150,13 @@ class AndroidBridge(private val activity: Activity) {
         }
     }
 
+    /** Išsaugoti mokymosi svetainių prisijungimai (tik domenai, be slaptažodžių). */
+    @JavascriptInterface
+    fun loginSites(): String = org.json.JSONArray(Store.loginSites(activity)).toString()
+
+    @JavascriptInterface
+    fun clearLogins() { Store.clearLogins(activity) }
+
     @JavascriptInterface
     fun getAppVersion(): String = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
 }
